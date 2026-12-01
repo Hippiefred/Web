@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wohnung Bayrisches Viertel · Berlin-Schöneberg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0d0b; --panel:#171512; --line:#2c2823;
+    --gold:#c9a35f; --text:#ece7df; --muted:#9a9186;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-weight:300;line-height:1.6}
+  h1,h2,.serif{font-family:'Cormorant Garamond',serif}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;height:92vh;min-height:560px;display:flex;align-items:flex-end}
+  .hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9)}
+  .hero .overlay{position:relative;z-index:2;width:100%;padding:0 7vw 7vh;background:linear-gradient(to top,rgba(14,13,11,.92),transparent)}
+  .kicker{letter-spacing:.35em;text-transform:uppercase;font-size:.72rem;color:var(--gold)}
+  .hero h1{font-size:clamp(2.6rem,6.5vw,5.2rem);font-weight:600;line-height:1.05;margin:.3rem 0 .8rem}
+  .hero p.loc{color:var(--muted);letter-spacing:.15em;text-transform:uppercase;font-size:.85rem}
+
+  /* ---------- STATS ---------- */
+  .stats{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat{flex:1 1 160px;padding:2rem 1rem;text-align:center;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:none}
+  .stat .v{font-family:'Cormorant Garamond',serif;font-size:1.9rem;color:var(--gold)}
+  .stat .l{font-size:.72rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
+
+  section{padding:6rem 7vw}
+  .sec-title{font-size:2.2rem;font-weight:600;margin-bottom:.5rem}
+  .sec-sub{color:var(--muted);margin-bottom:3rem;max-width:52ch}
+
+  /* ---------- ROOM EXPLORER ---------- */
+  .rooms{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:3rem;align-items:start}
+  @media(max-width:800px){.rooms{grid-template-columns:1fr}}
+  .room-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+  .room-item{padding:1.3rem .4rem;border-bottom:1px solid var(--line);cursor:pointer;
+    transition:padding-left .25s, background .25s;user-select:none}
+  .room-item .n{font-family:'Cormorant Garamond',serif;font-size:1.5rem}
+  .room-item .d{font-size:.82rem;color:var(--muted)}
+  .room-item.active{padding-left:1.2rem;background:rgba(201,163,95,.06)}
+  .room-item.active .n{color:var(--gold)}
+  .room-view{position:relative;min-height:420px;border:1px solid var(--line);background:var(--panel)}
+  .room-view img{width:100%;height:100%;min-height:420px;object-fit:cover;display:block}
+  .room-view .cap{position:absolute;left:0;right:0;bottom:0;padding:1.2rem 1.5rem;
+    background:linear-gradient(to top,rgba(14,13,11,.9),transparent);
+    font-family:'Cormorant Garamond',serif;font-size:1.3rem}
+  .hint{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem}
+
+  /* ---------- LOCATION ---------- */
+  .loc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem}
+  .loc-card{border:1px solid var(--line);padding:1.8rem;background:var(--panel)}
+  .loc-card .t{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:1.4rem;margin-bottom:.4rem}
+  .loc-card p{font-size:.92rem;color:var(--muted)}
+  ul.clean{list-style:none}
+  ul.clean li{padding:.35rem 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+  ul.clean li::before{content:"·";color:var(--gold);margin-right:.6rem}
+
+  /* ---------- CTA / FOOTER ---------- */
+  .cta{text-align:center;border-top:1px solid var(--line)}
+  .cta .big{font-family:'Cormorant Garamond',serif;font-size:2.4rem;margin-bottom:1rem}
+  .btn{display:inline-block;padding:.9rem 2.4rem;border:1px solid var(--gold);color:var(--gold);
+    letter-spacing:.25em;text-transform:uppercase;font-size:.8rem;text-decoration:none;transition:.25s}
+  .btn:hover{background:var(--gold);color:var(--bg)}
+  footer{padding:2rem 7vw;border-top:1px solid var(--line);color:var(--muted);
+    font-size:.78rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <img class="bg" src="img/fassade.jpg" alt="Gebäudefassade">
+  <div class="overlay">
+    <span class="kicker">Berlin · Schöneberg · zum Verkauf</span>
+    <h1>Wohnung<br>Bayrisches Viertel</h1>
+    <p class="loc">85 m² · 3 Zimmer · 4. Obergeschoss · mit Balkon</p>
+  </div>
+</header>
+
+<!-- FACTS -->
+<div class="stats">
+  <div class="stat"><div class="v">3</div><div class="l">Zimmer</div></div>
+  <div class="stat"><div class="v">85&nbsp;m²</div><div class="l">Wohnfläche</div></div>
+  <div class="stat"><div class="v">4.&nbsp;OG</div><div class="l">Obergeschoss</div></div>
+  <div class="stat"><div class="v">✔</div><div class="l">Balkon</div></div>
+  <div class="stat"><div class="v">Auf Anfrage</div><div class="l">Kaufpreis</div></div>
+</div>
+
+<!-- ROOM EXPLORER -->
+<section>
+  <h2 class="sec-title">Die Räume</h2>
+  <p class="sec-sub">Fahre über einen Raum (oder tippe ihn an), um ihn zu entdecken.</p>
+  <div class="rooms">
+    <div>
+      <p class="hint">Räume erkunden</p>
+      <div class="room-list" id="roomList"></div>
+    </div>
+    <div class="room-view">
+      <img id="roomImg" src="img/wohnzimmer.jpg" alt="Raumansicht">
+      <div class="cap" id="roomCap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOCATION -->
+<section style="background:var(--panel)">
+  <h2 class="sec-title">Die Lage</h2>
+  <p class="sec-sub">Mitten im Bayrischen Viertel – alles Wichtige ist zu Fuß in wenigen Minuten erreichbar.</p>
+  <div class="loc-grid">
+    <div class="loc-card">
+      <div class="t">Anbindung</div>
+      <ul class="clean">
+        <li>U7 &amp; U4 Bayrischer Platz – 3 Min. zu Fuß</li>
+        <li>Bus M46, Haltestelle Grunewaldstraße</li>
+      </ul>
+    </div>
+    <div class="loc-card">
+      <div class="t">Akazienstraße</div>
+      <p>Viele Bars, Restaurants und Cafés direkt vor der Haustür – eines der lebendigsten Kiezzentren Schönebergs.</p>
+    </div>
+    <div class="loc-card">
+      <div class="t">Alltag um die Ecke</div>
+      <ul class="clean">
+        <li>2 Bäckereien gleich nebenan</li>
+        <li>Café Tomasa</li>
+        <li>Penny &amp; Rossmann in unmittelbarer Nähe</li>
+      </ul>
+    </div>
+    <div class="loc-card">
+      <div class="t">Grün &amp; Stadt</div>
+      <p>Rathaus Schöneberg, Stadtpark und Alice-Salomon-Park sind in Kürze zu erreichen – Restaurants und Supermärkte gibt es in Laufnähe überall.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <p class="kicker">Interesse?</p>
+  <p class="big serif">Preis &amp; Besichtigung auf Anfrage</p>
+  <a class="btn" href="mailto:ihre-email@example.de?subject=Anfrage%20Wohnung%20Bayrisches%20Viertel">Kontakt aufnehmen</a>
+</section>
+
+<footer>
+  <span>Wohnung Bayrisches Viertel · 10827 Berlin-Schöneberg</span>
+  <span>Angaben ohne Gewähr · Privateimmoschaltung</span>
+</footer>
+
+<script>
+const rooms = [
+  { n:"Wohnzimmer", d:"Großzügig, mit Einbauregal & Arbeitsbereich", img:"img/wohnzimmer.jpg", cap:"Wohnzimmer · Licht & Raum" },
+  { n:"Schlafzimmer", d:"Mit Balkonzugang", img:"img/schlafzimmer.jpg", cap:"Schlafzimmer · direkter Balkonzugang" },
+  { n:"Zimmer 2", d:"Flexibel – Kinderzimmer, Gäste oder Studio", img:"img/zimmer2.jpg", cap:"Zimmer 2 · flexibel nutzbar" },
+  { n:"Küche", d:"Komplett eingerichtet, mit Spülmaschine & Waschmaschine", img:"img/kueche.jpg", cap:"Küche · funktional ausgestattet" },
+  { n:"Küche · Detail", d:"Arbeitsfläche & Stauraum", img:"img/kueche2.jpg", cap:"Küche · Arbeitsbereich" },
+  { n:"Bad", d:"Modern gefliest in dunklem Design", img:"img/bad.jpg", cap:"Bad · dunkles Fliesendesign" },
+  { n:"Bad · Dusche", d:"Mit Tageslichtfenster", img:"img/bad2.jpg", cap:"Bad · mit Fenster" },
+];
+let active = 0;
+const list = document.getElementById('roomList');
+rooms.forEach((r,i)=>{
+  const el = document.createElement('div');
+  el.className = 'room-item';
+  el.innerHTML = `<div class="n">${r.n}</div><div class="d">${r.d}</div>`;
+  const activate = ()=>{ active=i; update(); };
+  el.addEventListener('mouseenter', activate);
+  el.addEventListener('click', activate);
+  list.appendChild(el);
+});
+function update(){
+  const r = rooms[active];
+  document.getElementById('roomImg').src = r.img;
+  document.getElementById('roomImg').alt = r.n;
+  document.getElementById('roomCap').textContent = r.cap;
+  [...list.children].forEach((el,i)=> el.classList.toggle('active', i===active));
+}
+update();
+</script>
+
+</body>
+</html>
+
