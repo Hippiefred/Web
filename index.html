@@ -184,16 +184,17 @@
         </div>
 
         <!-- Rescan Button -->
-        <button id="btn-rescan-midi" title="Rescan Web MIDI Ports" class="p-1.5 rounded bg-panel hover:bg-panelLight border border-borderMetal text-slate-300 hover:text-cyanGlow transition">
+        <button id="btn-rescan-midi" title="Connect or Rescan Web MIDI Ports" class="px-2 py-1 rounded bg-cyanGlow/15 hover:bg-cyanGlow/25 border border-cyanGlow/40 text-cyanGlow text-xs font-mono font-semibold transition flex items-center gap-1">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>Connect MIDI</span>
         </button>
       </div>
 
       <!-- Live MIDI Monitor Ticker -->
       <div class="hidden xl:flex items-center gap-2 bg-black/60 border border-borderMetal rounded-lg px-3 py-1.5 font-mono text-xs min-w-[230px]">
-        <span class="text-[10px] text-slate-500 uppercase">MSG:</span>
-        <span id="midi-monitor-text" class="text-cyanGlow truncate">READY // 5-PIN DIN</span>
-      </div>
+    <div id="midi-diagnostic-banner" class="hidden max-w-[1600px] mx-auto mt-2 bg-rose-950/90 border border-rose-500/70 rounded-lg px-3 py-2 text-xs text-rose-100 flex items-center justify-between gap-2">
+      <span id="midi-diagnostic-text"></span>
+      <button id="btn-retry-midi-banner" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 text-white font-mono text-[11px] shrink-0">Retry Connect</button>
     </div>
   </header>
 
@@ -720,7 +721,73 @@
       { cc: 64, name: 'Sustain', group: 'perf-knobs', default: 0, color: 'cyan', bipolar: false },
     ];
 
-    // 7. Modulation Matrix Slots (1-8)
+    // 7. Modulation Matrix Slots (1-8) & Valid Discrete COBALT8 Indices
+    const MOD_SOURCES = [
+      { val: 0,  label: '0: None' },
+      { val: 1,  label: '1: LFO 1' },
+      { val: 2,  label: '2: LFO 2' },
+      { val: 3,  label: '3: LFO 3' },
+      { val: 4,  label: '4: FEG (Filter EG)' },
+      { val: 5,  label: '5: AEG (Amp EG)' },
+      { val: 6,  label: '6: MEG (Mod EG)' },
+      { val: 7,  label: '7: Mod Wheel (Y+)' },
+      { val: 8,  label: '8: Velocity' },
+      { val: 9,  label: '9: Aftertouch' },
+      { val: 10, label: '10: Note' },
+      { val: 11, label: '11: Expression' },
+      { val: 12, label: '12: Joystick X+' },
+      { val: 13, label: '13: Joystick X-' },
+      { val: 14, label: '14: Joystick Y+' },
+      { val: 15, label: '15: Joystick Y-' }
+    ];
+
+    const MOD_DESTINATIONS = [
+      { val: 0,  label: '0: None' },
+      { val: 1,  label: '1: Cutoff' },
+      { val: 2,  label: '2: Resonance' },
+      { val: 3,  label: '3: Morph' },
+      { val: 4,  label: '4: Osc Mix' },
+      { val: 5,  label: '5: Osc 1 Tune' },
+      { val: 6,  label: '6: Osc 2 Tune' },
+      { val: 7,  label: '7: Osc 1 Fine' },
+      { val: 8,  label: '8: Osc 2 Fine' },
+      { val: 9,  label: '9: Osc 1 Param A' },
+      { val: 10, label: '10: Osc 1 Param B' },
+      { val: 11, label: '11: Osc 2 Param A' },
+      { val: 12, label: '12: Osc 2 Param B' },
+      { val: 13, label: '13: Glide' },
+      { val: 14, label: '14: LFO 1 Rate' },
+      { val: 15, label: '15: LFO 1 Depth' },
+      { val: 16, label: '16: LFO 2 Rate' },
+      { val: 17, label: '17: LFO 2 Depth' },
+      { val: 18, label: '18: LFO 3 Rate' },
+      { val: 19, label: '19: LFO 3 Depth' },
+      { val: 20, label: '20: FEG Attack' },
+      { val: 21, label: '21: FEG Decay' },
+      { val: 22, label: '22: FEG Sustain' },
+      { val: 23, label: '23: FEG Release' },
+      { val: 24, label: '24: FEG Amount' },
+      { val: 25, label: '25: AEG Attack' },
+      { val: 26, label: '26: AEG Decay' },
+      { val: 27, label: '27: AEG Sustain' },
+      { val: 28, label: '28: AEG Release' },
+      { val: 29, label: '29: MEG Attack' },
+      { val: 30, label: '30: MEG Decay' },
+      { val: 31, label: '31: MEG Sustain' },
+      { val: 32, label: '32: MEG Release' },
+      { val: 33, label: '33: MEG Depth' },
+      { val: 34, label: '34: FX Amount' },
+      { val: 35, label: '35: Patch Gain' },
+      { val: 36, label: '36: Mod Slot 1 Depth' },
+      { val: 37, label: '37: Mod Slot 2 Depth' },
+      { val: 38, label: '38: Mod Slot 3 Depth' },
+      { val: 39, label: '39: Mod Slot 4 Depth' },
+      { val: 40, label: '40: Mod Slot 5 Depth' },
+      { val: 41, label: '41: Mod Slot 6 Depth' },
+      { val: 42, label: '42: Mod Slot 7 Depth' },
+      { val: 43, label: '43: Mod Slot 8 Depth' }
+    ];
+
     const MOD_MATRIX_SLOTS = [
       { slot: 1, srcCC: 100, dstCC: 108, depCC: 88 },
       { slot: 2, srcCC: 101, dstCC: 109, depCC: 89 },
@@ -740,6 +807,7 @@
       channel: 0, // 0-indexed (0 = Channel 1)
       ccValues: {},
       knobElements: {}, // Map CC -> { arc, pointer, valText, defaultVal, color, bipolar }
+      modUIElements: {}, // Map CC -> { type: 'select'|'slider', el, readout }
       activeEG: 'FEG',
       baseOctave: 48, // C3
       sustainOn: false,
@@ -757,22 +825,55 @@
     [1, 116, 117, 118].forEach(cc => { state.ccValues[cc] = 0; });
 
     // =========================================================================
-    // WEB MIDI ENGINE (5-PIN DIN OPTIMIZED)
+    // WEB MIDI ENGINE (5-PIN DIN OPTIMIZED + DIAGNOSTICS)
     // =========================================================================
+    function showDiagnostic(msg) {
+      const banner = document.getElementById('midi-diagnostic-banner');
+      const text = document.getElementById('midi-diagnostic-text');
+      if (banner && text) {
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function hideDiagnostic() {
+      const banner = document.getElementById('midi-diagnostic-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
     async function initWebMIDI() {
-      if (!navigator.requestMIDIAccess) {
-        showToast('Web MIDI API not supported in this browser. Use Chrome, Edge, or Opera.', 'error');
-        updateMonitor('WEB MIDI UNSUPPORTED');
+      // Diagnose insecure local file:// context vs unsupported browser (e.g. iOS/iPadOS)
+      if (!window.isSecureContext && window.location.protocol === 'file:') {
+        const msg = 'Blocked: You opened index.html as a local file:// URL. Chrome requires HTTPS (GitHub Pages) or http://localhost for Web MIDI.';
+        showDiagnostic(msg);
+        showToast(msg, 'error');
+        updateMonitor('ERR: INSECURE FILE:// URL');
         return;
       }
+
+      if (!navigator.requestMIDIAccess) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const msg = isIOS
+          ? 'Unsupported Browser: iOS/iPadOS browsers use Apple WebKit and do not support Web MIDI. Use Chrome or Edge on Desktop or Android.'
+          : 'Web MIDI API is not supported in this browser. Please use the latest Chrome, Edge, or Opera over HTTPS.';
+        showDiagnostic(msg);
+        showToast(msg, 'error');
+        updateMonitor('ERR: WEB MIDI UNSUPPORTED');
+        return;
+      }
+
       try {
         state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+        hideDiagnostic();
         populateMIDIPorts();
         state.midiAccess.onstatechange = () => populateMIDIPorts();
-        showToast('Web MIDI Ready. Select your 5-pin DIN interface.', 'success');
+        showToast('Web MIDI Connected. Select your 5-pin DIN interface.', 'success');
       } catch (err) {
         console.error('MIDI Access Error:', err);
-        showToast('MIDI permission denied or blocked.', 'error');
+        const msg = `MIDI Access Denied (${err.name}): Click the lock/site settings icon in Chrome's address bar and set "MIDI devices" to Allow.`;
+        showDiagnostic(msg);
+        showToast(msg, 'error');
+        updateMonitor('ERR: MIDI PERMISSION DENIED');
       }
     }
 
@@ -1004,6 +1105,19 @@
     }
 
     function updateKnobVisual(cc, val) {
+      // Handle Modulation Matrix dropdowns and bipolar sliders
+      const modItem = state.modUIElements[cc];
+      if (modItem) {
+        if (modItem.type === 'select') {
+          modItem.el.value = String(val);
+        } else if (modItem.type === 'slider') {
+          modItem.el.value = String(val);
+          const signed = val - 64;
+          modItem.readout.textContent = signed > 0 ? `+${signed}` : `${signed}`;
+        }
+        return;
+      }
+
       const item = state.knobElements[cc];
       if (!item) return;
 
@@ -1062,96 +1176,97 @@
 
       const leftFloor = 42 + morphRatio * 34; // Drops down as morph moves toward HP
       const rightFloor = 76 - morphRatio * 34; // Rises up as morph moves toward HP
-
-      const d = `M 0 ${leftFloor.toFixed(1)} L ${Math.max(5, cx - 18).toFixed(1)} ${leftFloor.toFixed(1)} Q ${cx.toFixed(1)} ${peakY.toFixed(1)} ${Math.min(255, cx + 18).toFixed(1)} ${rightFloor.toFixed(1)} L 260 ${rightFloor.toFixed(1)}`;
-      const fillD = `${d} L 260 80 L 0 80 Z`;
-
-      document.getElementById('filter-curve').setAttribute('d', d);
-      document.getElementById('filter-fill').setAttribute('d', fillD);
-
-      const modeLabel = morph < 35 ? 'LOWPASS' : morph < 92 ? 'BANDPASS / NOTCH' : 'HIGHPASS';
-      document.getElementById('filter-mode-readout').textContent = `${modeLabel} (${morph})`;
-    }
-
-    function renderEGVisualizer() {
-      const labelEl = document.getElementById('active-eg-label');
-      const curveEl = document.getElementById('eg-curve');
-      if (!labelEl || !curveEl) return;
-
-      let a, d, s, r, color;
-      if (state.activeEG === 'AEG') {
-        a = state.ccValues[26]; d = state.ccValues[27]; s = state.ccValues[28]; r = state.ccValues[29];
-        color = '#ff9100';
-      } else if (state.activeEG === 'MEG') {
-        a = state.ccValues[43]; d = state.ccValues[44]; s = state.ccValues[45]; r = state.ccValues[46];
-        color = '#b388ff';
-      } else {
-        a = state.ccValues[22]; d = state.ccValues[23]; s = state.ccValues[24]; r = state.ccValues[25];
-        color = '#00e5ff';
-      }
-
-      labelEl.textContent = state.activeEG;
-      labelEl.style.color = color;
-      curveEl.setAttribute('stroke', color);
-
-      const xA = 4 + (a / 127) * 42;
-      const xD = xA + 6 + (d / 127) * 42;
-      const yS = 28 - (s / 127) * 24;
-      const xS = xD + 22;
-      const xR = Math.min(156, xS + 6 + (r / 127) * 38);
-
-      curveEl.setAttribute('d', `M 4 28 L ${xA.toFixed(1)} 4 L ${xD.toFixed(1)} ${yS.toFixed(1)} L ${xS.toFixed(1)} ${yS.toFixed(1)} L ${xR.toFixed(1)} 28`);
-    }
-
-    // =========================================================================
-    // BUILD ALL UI PANELS & CONTROLS
-    // =========================================================================
-    function buildAllControls() {
-      // Populate MIDI Channels 1-16
-      const chSelect = document.getElementById('midi-channel');
-      for (let i = 1; i <= 16; i++) {
-        const opt = document.createElement('option');
-        opt.value = i - 1;
-        opt.textContent = `${i}`;
-        chSelect.appendChild(opt);
-      }
-      chSelect.addEventListener('change', (e) => {
-        state.channel = parseInt(e.target.value, 10);
-        updateMonitor(`MIDI CHANNEL SET TO ${state.channel + 1}`);
-      });
-
-      // Populate Parameter Knobs into their respective containers
-      COBALT8_PARAMS.forEach((param) => {
-        const container = document.getElementById(`group-${param.group}`);
-        if (container) {
-          const knob = createKnobElement({
-            cc: param.cc,
-            name: param.name,
-            defaultVal: param.default,
-            color: param.color,
-            bipolar: param.bipolar,
-            size: param.group.startsWith('lfo') ? 44 : 48
-          });
-          container.appendChild(knob);
-        }
-      });
-
-      // Build 8-Slot Modulation Matrix
+      // Build 8-Slot Modulation Matrix (Dropdowns + Bipolar Depth Slider + Clear Button)
       const modGrid = document.getElementById('mod-matrix-grid');
       MOD_MATRIX_SLOTS.forEach((slot) => {
         const card = document.createElement('div');
-        card.className = 'hw-subpanel p-3 space-y-2';
+        card.className = 'hw-subpanel p-3 space-y-2.5';
+
+        const srcOptions = MOD_SOURCES.map(s => `<option value="${s.val}">${s.label}</option>`).join('');
+        const dstOptions = MOD_DESTINATIONS.map(d => `<option value="${d.val}">${d.label}</option>`).join('');
+
         card.innerHTML = `
           <div class="flex items-center justify-between border-b border-borderMetal/70 pb-1.5">
-            <span class="text-xs font-bold text-white">MOD SLOT ${slot.slot}</span>
-            <span class="text-[10px] font-mono text-slate-400">CC ${slot.srcCC}/${slot.dstCC}/${slot.depCC}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">MOD SLOT ${slot.slot}</span>
+              <span class="text-[10px] font-mono text-slate-400">CC ${slot.srcCC}/${slot.dstCC}/${slot.depCC}</span>
+            </div>
+            <button type="button" class="btn-clear-slot px-2 py-0.5 rounded text-[10px] font-mono bg-panel hover:bg-rose-950/70 border border-borderMetal hover:border-rose-600/60 text-slate-300 hover:text-rose-200 transition" title="Set Depth to 0 (64), Source to None, Dest to None">
+              Clear
+            </button>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 place-items-center slot-knobs"></div>
+
+          <div class="space-y-2">
+            <div>
+              <label class="flex items-center justify-between text-[10px] font-mono text-cyanGlow mb-0.5">
+                <span>SOURCE (CC ${slot.srcCC})</span>
+              </label>
+              <select class="mod-src-select w-full bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyanGlow">
+                ${srcOptions}
+              </select>
+            </div>
+
+            <div>
+              <label class="flex items-center justify-between text-[10px] font-mono text-amberGlow mb-0.5">
+                <span>DESTINATION (CC ${slot.dstCC})</span>
+              </label>
+              <select class="mod-dst-select w-full bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-amberGlow">
+                ${dstOptions}
+              </select>
+            </div>
+
+            <div class="pt-0.5">
+              <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                <span class="text-violetGlow">DEPTH (CC ${slot.depCC})</span>
+                <span class="mod-dep-readout font-bold text-slate-200">0</span>
+              </div>
+              <input type="range" min="0" max="127" value="64" class="mod-dep-slider w-full accent-violetGlow cursor-pointer" title="Double-click to center (0)" />
+              <div class="flex justify-between text-[9px] font-mono text-slate-500">
+                <span>-64</span>
+                <span>0 (64)</span>
+                <span>+63</span>
+              </div>
+            </div>
+          </div>
         `;
-        const knobHolder = card.querySelector('.slot-knobs');
-        knobHolder.appendChild(createKnobElement({ cc: slot.srcCC, name: 'Source', defaultVal: 0, color: 'cyan', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.dstCC, name: 'Dest', defaultVal: 0, color: 'amber', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.depCC, name: 'Depth', defaultVal: 64, color: 'violet', bipolar: true, size: 44 }));
+
+        const srcSelect = card.querySelector('.mod-src-select');
+        const dstSelect = card.querySelector('.mod-dst-select');
+        const depSlider = card.querySelector('.mod-dep-slider');
+        const depReadout = card.querySelector('.mod-dep-readout');
+        const clearBtn = card.querySelector('.btn-clear-slot');
+
+        state.modUIElements[slot.srcCC] = { type: 'select', el: srcSelect };
+        state.modUIElements[slot.dstCC] = { type: 'select', el: dstSelect };
+        state.modUIElements[slot.depCC] = { type: 'slider', el: depSlider, readout: depReadout };
+
+        srcSelect.addEventListener('change', (e) => {
+          sendCC(slot.srcCC, parseInt(e.target.value, 10), false);
+        });
+
+        dstSelect.addEventListener('change', (e) => {
+          sendCC(slot.dstCC, parseInt(e.target.value, 10), false);
+        });
+
+        depSlider.addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          const signed = val - 64;
+          depReadout.textContent = signed > 0 ? `+${signed}` : `${signed}`;
+          sendCC(slot.depCC, val, false);
+        });
+
+        depSlider.addEventListener('dblclick', () => {
+          sendCC(slot.depCC, 64, true);
+        });
+
+        clearBtn.addEventListener('click', () => {
+          // Safe reset order: zero depth first, then clear destination and source
+          sendCC(slot.depCC, 64, true);
+          sendCC(slot.dstCC, 0, true);
+          sendCC(slot.srcCC, 0, true);
+          showToast(`Cleared Mod Slot ${slot.slot}`, 'info');
+        });
+
         modGrid.appendChild(card);
       });
 
@@ -1469,6 +1584,7 @@
       document.getElementById('midi-out-select').addEventListener('change', (e) => selectMIDIOut(e.target.value));
       document.getElementById('midi-in-select').addEventListener('change', (e) => selectMIDIIn(e.target.value));
       document.getElementById('btn-rescan-midi').addEventListener('click', initWebMIDI);
+      document.getElementById('btn-retry-midi-banner').addEventListener('click', initWebMIDI);
 
       // Patch Toolbar Buttons
       document.getElementById('btn-send-dump').addEventListener('click', sendFullPatchDump);
