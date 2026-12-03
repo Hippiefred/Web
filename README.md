@@ -1,7 +1,11 @@
 # Modal COBALT8 / COBALT8M Web MIDI Editor (5-Pin DIN)
 
 A lightweight, single-file browser-based MIDI controller and sound design editor for the **Modal COBALT8** and **COBALT8M** synthesizers. Built with the Web MIDI API, it allows real-time parameter editing over a standard **5-pin MIDI DIN** connection without needing to install official desktop software.
-https://youtu.be/5uFwRjXqOA4
+
+
+## Demo
+
+- https://youtu.be/5uFwRjXqOA4
 
 ## Features
 - **Zero-Install Single-File App:** Runs directly in the browser (`index.html`) with no build tools or external dependencies.
