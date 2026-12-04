@@ -565,7 +565,7 @@
                   <button data-sys-cc="125" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-cyanGlow/20 border border-borderMetal hover:border-cyanGlow text-cyanGlow transition">Omni On (125)</button>
                   <button data-sys-cc="124" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-300 transition">Omni Off (124)</button>
                   <button data-sys-cc="121" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-amberGlow/20 border border-borderMetal hover:border-amberGlow text-amberGlow transition">Reset CCs (121)</button>
-                  <button data-sys-cc="120" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-borderMetal text-rose-200 transition">Sound Off (120)</button>
+                  <button data-sys-cc="120" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-rose-700/60 text-rose-200 transition">Sound Off (120)</button>
                 </div>
               </div>
             </div>
@@ -732,20 +732,6 @@
       { slot: 8, srcCC: 107, dstCC: 115, depCC: 95 },
     ];
 
-    // Scope 1-7 range strictly to Modulation Matrix CCs without affecting other controls
-    const MOD_MATRIX_CC_SET = new Set(
-      MOD_MATRIX_SLOTS.flatMap(s => [s.srcCC, s.dstCC, s.depCC])
-    );
-
-    function clampCCValue(cc, value) {
-      const num = Number(value);
-      const rounded = Number.isNaN(num) ? 0 : Math.round(num);
-      if (MOD_MATRIX_CC_SET.has(cc)) {
-        return Math.max(1, Math.min(7, rounded));
-      }
-      return Math.max(0, Math.min(127, rounded));
-    }
-
     // Global State
     const state = {
       midiAccess: null,
@@ -763,9 +749,9 @@
     // Initialize default CC values
     COBALT8_PARAMS.forEach(p => { state.ccValues[p.cc] = p.default; });
     MOD_MATRIX_SLOTS.forEach(s => {
-      state.ccValues[s.srcCC] = clampCCValue(s.srcCC, 1);
-      state.ccValues[s.dstCC] = clampCCValue(s.dstCC, 1);
-      state.ccValues[s.depCC] = clampCCValue(s.depCC, 4);
+      state.ccValues[s.srcCC] = 0;
+      state.ccValues[s.dstCC] = 0;
+      state.ccValues[s.depCC] = 64; // Bipolar center
     });
     // Joystick & Perf defaults
     [1, 116, 117, 118].forEach(cc => { state.ccValues[cc] = 0; });
@@ -847,7 +833,7 @@
     }
 
     function sendCC(cc, value, updateUI = false) {
-      const clamped = clampCCValue(cc, value);
+      const clamped = Math.max(0, Math.min(127, Math.round(value)));
       state.ccValues[cc] = clamped;
 
       if (updateUI) {
@@ -889,11 +875,10 @@
       if (msgType === 0xB0) {
         // Incoming CC from COBALT8M DIN Out
         blinkLED('led-rx', 'led-amber');
-        const clamped = clampCCValue(data1, data2);
-        state.ccValues[data1] = clamped;
-        updateKnobVisual(data1, clamped);
+        state.ccValues[data1] = data2;
+        updateKnobVisual(data1, data2);
         updateVisualizersForCC(data1);
-        updateMonitor(`RX CH${msgCh + 1} // CC ${data1} ← ${clamped}`);
+        updateMonitor(`RX CH${msgCh + 1} // CC ${data1} ← ${data2}`);
       }
     }
 
@@ -918,8 +903,6 @@
     // ROTARY KNOB COMPONENT BUILDER (SVG + DRAG + WHEEL + DOUBLE-CLICK)
     // =========================================================================
     function createKnobElement({ cc, name, defaultVal, color = 'cyan', bipolar = false, size = 50 }) {
-      const safeDefault = clampCCValue(cc, defaultVal);
-      const isModMatrix = MOD_MATRIX_CC_SET.has(cc);
       const wrapper = document.createElement('div');
       wrapper.className = 'knob-control flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-white/[0.02] transition w-full max-w-[76px]';
       wrapper.title = `${name} (MIDI CC ${cc}) — Drag vertically, scroll wheel, or double-click to reset`;
@@ -929,7 +912,7 @@
       wrapper.innerHTML = `
         <div class="flex items-center justify-between w-full px-0.5">
           <span class="text-[9px] font-mono text-slate-500">CC${cc}</span>
-          <span class="knob-val text-[10px] font-mono font-bold text-slate-200">${safeDefault}</span>
+          <span class="knob-val text-[10px] font-mono font-bold text-slate-200">${defaultVal}</span>
         </div>
         <div class="relative flex items-center justify-center" style="width:${size}px;height:${size}px;">
           <svg viewBox="0 0 60 60" class="w-full h-full overflow-visible">
@@ -950,8 +933,8 @@
       const pointer = wrapper.querySelector('.knob-pointer');
       const valText = wrapper.querySelector('.knob-val');
 
-      state.knobElements[cc] = { arc, pointer, valText, defaultVal: safeDefault, color, bipolar, isModMatrix };
-      updateKnobVisual(cc, state.ccValues[cc] ?? safeDefault);
+      state.knobElements[cc] = { arc, pointer, valText, defaultVal, color, bipolar };
+      updateKnobVisual(cc, state.ccValues[cc] ?? defaultVal);
 
       // Drag Logic (Mouse + Touch)
       let startY = 0;
@@ -960,8 +943,8 @@
       const onPointerMove = (e) => {
         const clientY = e.touches ? e.touches[0].clientY : e.clientY;
         const deltaY = startY - clientY;
-        const sensitivity = isModMatrix ? 0.08 : (e.shiftKey ? 0.25 : 0.75);
-        const newVal = clampCCValue(cc, Math.round(startVal + deltaY * sensitivity));
+        const sensitivity = e.shiftKey ? 0.25 : 0.75;
+        const newVal = Math.max(0, Math.min(127, Math.round(startVal + deltaY * sensitivity)));
         if (newVal !== state.ccValues[cc]) {
           sendCC(cc, newVal, true);
         }
@@ -977,7 +960,7 @@
       const onPointerDown = (e) => {
         e.preventDefault();
         startY = e.touches ? e.touches[0].clientY : e.clientY;
-        startVal = state.ccValues[cc] ?? safeDefault;
+        startVal = state.ccValues[cc] ?? defaultVal;
         window.addEventListener('mousemove', onPointerMove);
         window.addEventListener('mouseup', onPointerUp);
         window.addEventListener('touchmove', onPointerMove, { passive: false });
@@ -990,14 +973,14 @@
       // Mouse Wheel Support
       wrapper.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const step = isModMatrix ? (e.deltaY < 0 ? 1 : -1) : (e.deltaY < 0 ? 2 : -2);
-        const next = clampCCValue(cc, (state.ccValues[cc] ?? safeDefault) + step);
+        const step = e.deltaY < 0 ? 2 : -2;
+        const next = Math.max(0, Math.min(127, (state.ccValues[cc] ?? defaultVal) + step));
         sendCC(cc, next, true);
       }, { passive: false });
 
       // Double-click to reset to default
       wrapper.addEventListener('dblclick', () => {
-        sendCC(cc, safeDefault, true);
+        sendCC(cc, defaultVal, true);
       });
 
       return wrapper;
@@ -1024,7 +1007,7 @@
       const item = state.knobElements[cc];
       if (!item) return;
 
-      const norm = item.isModMatrix ? (val - 1) / 6 : val / 127;
+      const norm = val / 127; // 0 to 1
       const minAngle = -135;
       const maxAngle = 135;
       const currentAngle = minAngle + norm * (maxAngle - minAngle);
@@ -1033,10 +1016,7 @@
       item.pointer.setAttribute('transform', `rotate(${currentAngle.toFixed(1)} 30 30)`);
 
       // Update arc
-      if (item.isModMatrix) {
-        item.arc.setAttribute('d', describeArc(30, 30, 23, minAngle, currentAngle));
-        item.valText.textContent = val;
-      } else if (item.bipolar) {
+      if (item.bipolar) {
         item.arc.setAttribute('d', describeArc(30, 30, 23, 0, currentAngle));
         const signed = val - 64;
         item.valText.textContent = signed > 0 ? `+${signed}` : `${signed}`;
@@ -1156,7 +1136,7 @@
         }
       });
 
-      // Build 8-Slot Modulation Matrix (clamped 1-7)
+      // Build 8-Slot Modulation Matrix
       const modGrid = document.getElementById('mod-matrix-grid');
       MOD_MATRIX_SLOTS.forEach((slot) => {
         const card = document.createElement('div');
@@ -1169,9 +1149,9 @@
           <div class="grid grid-cols-3 gap-1.5 place-items-center slot-knobs"></div>
         `;
         const knobHolder = card.querySelector('.slot-knobs');
-        knobHolder.appendChild(createKnobElement({ cc: slot.srcCC, name: 'Source', defaultVal: 1, color: 'cyan', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.dstCC, name: 'Dest', defaultVal: 1, color: 'amber', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.depCC, name: 'Depth', defaultVal: 4, color: 'violet', bipolar: false, size: 44 }));
+        knobHolder.appendChild(createKnobElement({ cc: slot.srcCC, name: 'Source', defaultVal: 0, color: 'cyan', size: 44 }));
+        knobHolder.appendChild(createKnobElement({ cc: slot.dstCC, name: 'Dest', defaultVal: 0, color: 'amber', size: 44 }));
+        knobHolder.appendChild(createKnobElement({ cc: slot.depCC, name: 'Depth', defaultVal: 64, color: 'violet', bipolar: true, size: 44 }));
         modGrid.appendChild(card);
       });
 
@@ -1388,9 +1368,8 @@
         if (cc === 26) val = Math.floor(Math.random() * 45);
         if (cc === 28) val = 45 + Math.floor(Math.random() * 82);
         if (cc === 34) val = 28 + Math.floor(Math.random() * 95);
-        const clamped = clampCCValue(cc, val);
-        state.ccValues[cc] = clamped;
-        updateKnobVisual(cc, clamped);
+        state.ccValues[cc] = val;
+        updateKnobVisual(cc, val);
       });
 
       renderFilterVisualizer();
@@ -1401,20 +1380,16 @@
 
     function initPatch() {
       COBALT8_PARAMS.forEach(p => {
-        const val = clampCCValue(p.cc, p.default);
-        state.ccValues[p.cc] = val;
-        updateKnobVisual(p.cc, val);
+        state.ccValues[p.cc] = p.default;
+        updateKnobVisual(p.cc, p.default);
       });
       MOD_MATRIX_SLOTS.forEach(s => {
-        const srcDefault = clampCCValue(s.srcCC, 1);
-        const dstDefault = clampCCValue(s.dstCC, 1);
-        const depDefault = clampCCValue(s.depCC, 4);
-        state.ccValues[s.srcCC] = srcDefault;
-        state.ccValues[s.dstCC] = dstDefault;
-        state.ccValues[s.depCC] = depDefault;
-        updateKnobVisual(s.srcCC, srcDefault);
-        updateKnobVisual(s.dstCC, dstDefault);
-        updateKnobVisual(s.depCC, depDefault);
+        state.ccValues[s.srcCC] = 0;
+        state.ccValues[s.dstCC] = 0;
+        state.ccValues[s.depCC] = 64;
+        updateKnobVisual(s.srcCC, 0);
+        updateKnobVisual(s.dstCC, 0);
+        updateKnobVisual(s.depCC, 64);
       });
       renderFilterVisualizer();
       renderEGVisualizer();
@@ -1446,9 +1421,8 @@
     function applyPatchData(ccMap, patchName = 'Loaded Patch') {
       Object.entries(ccMap).forEach(([ccStr, val]) => {
         const cc = parseInt(ccStr, 10);
-        const clamped = clampCCValue(cc, val);
-        state.ccValues[cc] = clamped;
-        updateKnobVisual(cc, clamped);
+        state.ccValues[cc] = val;
+        updateKnobVisual(cc, val);
       });
       renderFilterVisualizer();
       renderEGVisualizer();
